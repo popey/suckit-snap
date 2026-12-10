@@ -1,10 +1,10 @@
 name: suckit
-base: core18
-adopt-info: suckit
-summary: suckit
+base: core24
+version: '0.2.0'
+summary: Download websites for offline browsing
 description: |
-  SuckIT allows you to recursively visit and download a website's content to your disk.
-
+  SuckIT recursively visits and downloads website content to disk for offline use.
+license: MIT OR Apache-2.0
 grade: stable
 confinement: strict
 
@@ -12,29 +12,14 @@ parts:
   suckit:
     plugin: rust
     source: https://github.com/Skallwar/suckit.git
-    build-packages:
-      - pkg-config
-      - libssl-dev
-    override-pull: |
-      set -eu
-      snapcraftctl pull
-      last_committed_tag="$(git describe --tags --abbrev=0)"
-      last_committed_tag_ver="$(echo ${last_committed_tag} | sed 's/v//')"
-      last_released_tag="$(snap info $SNAPCRAFT_PROJECT_NAME | awk '$1 == "latest/beta:" { print $2 }')"
-      # If the latest tag from the upstream project has not been released to
-      # beta, build that tag instead of master.
-      if [ "${last_committed_tag_ver}" != "${last_released_tag}" ]; then
-        git fetch
-        git checkout "${last_committed_tag}"
-        cd ../src
-        git checkout "${last_committed_tag}"
-      fi
-      snapcraftctl set-version $(git -C ../src describe --tags  | sed 's/v//')
+    # Preserve the development source shipped in Store revision 49.
+    source-commit: 103d4a7505437650702e12f94b066207c95b6801
+    rust-channel: none
+    build-packages: [cargo, rustc, pkg-config, libssl-dev]
+    stage-packages: [libssl3t64, ca-certificates]
+    # The core24 Rust plugin installs with Cargo.lock and --locked.
 
 apps:
   suckit:
-    command: suckit
-    plugs:
-      - network
-      - home
-      - removable-media
+    command: bin/suckit
+    plugs: [network, home, removable-media]
